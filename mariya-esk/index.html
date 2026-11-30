@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDART · Женская обувь</title>
+<style id="theme">
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5ee;color:#203329;font:15px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:990px;margin:auto;padding:20px}
+header,.bar,nav,form,.chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #d5ddcf;padding:0 0 13px;color:#355640}
+header b{letter-spacing:.14em}header span,footer,summary{font-size:13px}
+h1{font:normal clamp(36px,5vw,56px)/1.06 Georgia,serif;letter-spacing:-.045em;margin:20px 0 8px;color:#21432e}
+h2{font-size:18px;margin:0}p{margin:8px 0 14px;color:#506354}
+nav{margin:15px 0 10px}
+button,input{font:inherit}
+button{border:1px solid #c8d3c4;border-radius:9px;background:white;color:#233c2c;padding:8px 13px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #779c66;outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+.green,button[aria-pressed=true]{background:#214b35;color:white;border-color:#214b35}
+#client{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(190px,.84fr);gap:12px}
+article,aside,#owner{background:#fff;border:1px solid #d7dfd2;border-radius:16px;padding:14px;min-width:0}
+#log{height:266px;overflow:auto;display:flex;flex-direction:column;gap:9px;background:#fafcf7;border-radius:10px;padding:10px}
+.bubble{align-self:flex-start;max-width:89%;background:#e9efe2;border-radius:12px;padding:9px 13px;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.mine{align-self:flex-end;background:#245039;color:white}
+.bubble small{display:block;margin-bottom:2px;font-weight:650}
+.chips{margin:9px 0}.chips button{font-size:12px;padding:5px 10px}
+form{flex-wrap:nowrap}input{flex:1;min-width:0;border:1px solid #cad4c5;border-radius:8px;padding:9px}
+#card{margin:12px 0;font-size:14px}#card strong{display:block;color:#3d6845;margin-bottom:5px}
+#card div{padding:6px 0;border-bottom:1px solid #e2e7de;overflow-wrap:anywhere}
+#owner .bar{justify-content:space-between}.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #dbe2d7}
+th{background:#edf2e8}details,footer{margin-top:14px;color:#536556}
+[hidden],#client[hidden]{display:none!important}
+@media(max-width:620px){main{padding:12px}#client{grid-template-columns:1fr}#log{height:245px}input{font-size:16px}.bar button{font-size:13px}}
+</style>
+</head>
+<body>
+<main id="app">
+<header><b>EDART</b><span>Женская обувь · демо DARSIM</span></header>
+<h1>Приём заявок</h1>
+<p>Спросите о паре из ролика или посмотрите, как помощник оформляет заявку на примерку.</p>
+<div class="bar">
+<button id="play" class="green">▶ Показать пример</button>
+<button id="copyApp">Скачать демо</button>
+<button id="gif">Скачать короткий показ (.gif)</button>
+</div>
+<nav><button id="tabChat" aria-pressed="true">Переписка</button><button id="tabOwner">Таблица владельца<span id="count"></span></button></nav>
+<section id="client">
+<article>
+<div id="log" role="log" aria-live="polite"></div>
+<div id="chips" class="chips"></div>
+<form id="form"><input id="msg" aria-label="Сообщение клиента" placeholder="Напишите как клиент…" maxlength="700" autocomplete="off"><button id="send" class="green">Отправить</button></form>
+</article>
+<aside><h2>Карточка обращения</h2><div id="card"></div><button id="newChat">Новый диалог</button></aside>
+</section>
+<section id="owner" hidden>
+<div class="bar"><h2>Готовые заявки</h2><button id="xls" class="green">Скачать Excel</button></div>
+<p id="empty">Здесь появится заявка, когда клиент подтвердит детали.</p>
+<div class="scroll"><table id="table"></table></div>
+</section>
+<details><summary>Режим ответа</summary><p>Сценарный показ работает сразу. Если в браузере доступна локальная языковая модель для русского языка, её можно подключить для дополнительных вопросов. При первом включении может понадобиться загрузка.</p><button id="model">Переключить языковую модель</button></details>
+<footer id="status" role="status">Каталог, цены, остатки и размерные сетки демонстрационные. Заявки хранятся в этом браузере.</footer>
+</main>
+<script id="code">
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const original='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDART · Женская обувь</title><style id="theme">'+$('theme').textContent+'</style><body>'+$('app').outerHTML+'<script id="code">'+$('code').textContent+'<\/script></body></html>';
+const catalog={
+ 'Лоферы':{price:7900,tones:['Чёрный','Бежевый'],sizes:[36,37,38,39,40],base:23.5},
+ 'Балетки':{price:6500,tones:['Бежевый','Чёрный'],sizes:[36,37,38,39],base:23},
+ 'Ботильоны':{price:9900,tones:['Коричневый','Чёрный'],sizes:[37,38,39,40],base:23.5}
+};
+const labels={pair:'Модель',color:'Цвет',size:'Размер EU',foot:'Длина стопы, см',method:'Получение',detail:'День или город',name:'Имя',contact:'Контакт',note:'Пожелания'};
+const required=['pair','color','size','method','detail','contact'];
+const ask={pair:'Какая пара вам понравилась? В демо есть женские лоферы, балетки и ботильоны.',color:'Какой цвет вам интересен?',size:'Какой размер посмотреть? Можно написать длину стопы в сантиметрах.',method:'Хотите примерить пару в магазине или оформить запрос на доставку?',detail:'',contact:'Как к вам обращаться и куда написать? Можно оставить почту или попросить ответить в этом чате.'};
+const options={pair:Object.keys(catalog),method:['Примерка','Доставка'],contact:['Я Анна, напишите сюда','anna@example.com']};
+const sample=['Здравствуйте! Увидела в ролике чёрные лоферы. Стопа 24,5 см. Какой размер подойдёт?','А сколько стоит эта пара?','Хочу примерить в субботу. Я Анна, напишите сюда.','Да, всё верно'];
+const rub=n=>Number(n).toLocaleString('ru-RU')+' ₽';
+const total=d=>catalog[d.pair]?.price||0;
+const need=d=>required.find(k=>!d[k]);
+function choices(k,d){if(k==='color')return catalog[d.pair].tones;if(k==='size')return catalog[d.pair].sizes.map(String);if(k==='detail')return d.method==='Доставка'?['Москва','Казань']:['В субботу','Завтра'];return options[k]||[];}
+const action=d=>d.method==='Доставка'?'Уточнить условия доставки':'Подтвердить время примерки';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const normal=s=>s.trim().toLowerCase().replace(/ё/g,'е');
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const prefix='edart.shoes.demo.1.';
+const local=(()=>{try{return window.localStorage}catch{return null}})();
+const memory=new Map();
+let state,log,busy=false,model=null,loading=false,replaceUntil=0;
+
+function records(){
+ const map=new Map();
+ try{if(local)for(let i=0;i<local.length;i++){
+  const k=local.key(i);if(!k||!k.startsWith(prefix))continue;
+  const r=JSON.parse(local.getItem(k));if(r&&r.id)map.set(r.id,r);
+ }}catch{}
+ for(const [k,r] of memory){if(r)map.set(k,r);else map.delete(k);}
+ return [...map.values()].sort((a,b)=>b.time-a.time);
+}
+function persist(keep){
+ const old=records().find(r=>r.id===state.id),time=old?old.time:Date.now();
+ const r={id:state.id,time,date:new Date(time).toLocaleString('ru-RU'),d:{...state.d},sum:total(state.d)};
+ try{
+  if(!local)throw Error();
+  if(keep)local.setItem(prefix+state.id,JSON.stringify(r));else local.removeItem(prefix+state.id);
+  memory.delete(state.id);
+ }catch{
+  memory.set(state.id,keep?r:null);
+  $('status').textContent='Сохраните Excel перед закрытием страницы. Таблица доступна до конца сеанса.';
+ }
+}
+function handle(t,freeAnswer=''){
+ const d=state.d,l=normal(t),old=JSON.stringify(d),prev=state.stage,answers=[];
+ if(prev==='cancelled')return 'Заявка отменена. Для другой пары откройте новый диалог.';
+ if(/^(отменить|отмените|удалите) заявку/.test(l)){state.stage='cancelled';persist(false);return 'Заявка отменена.';}
+ if(prev==='review'&&/^(да|все верно|подтверждаю|верно)([,!. ]*(все верно|спасибо))?[!. ]*$/.test(l)){
+  state.stage='saved';persist(true);return 'Спасибо! Запрос сохранён. '+(d.method==='Доставка'?'В заявке указан город для расчёта доставки.':'В заявке указан желаемый день примерки.')+' Если захотите изменить детали, напишите здесь.';
+ }
+ const pair=/лофер/.test(l)?'Лоферы':/балетк/.test(l)?'Балетки':/ботильон/.test(l)?'Ботильоны':null;
+ if(pair&&pair!==d.pair){d.pair=pair;delete d.size;delete d.color;}
+ const item=catalog[d.pair],color=/черн/.test(l)?'Чёрный':/беж/.test(l)?'Бежевый':/коричнев/.test(l)?'Коричневый':null;
+ if(color)d.color=color;
+ const foot=l.match(/(\d{2}(?:[.,]\d+)?)\s*см/);
+ if(foot)d.foot=Number(foot[1].replace(',','.'));
+ const size=l.replace(/(?:\+?\d[\s()-]*){10,}/g,'').match(/(?:^|[^\d])(3[0-9]|4[0-9])(?:[- ]?(?:й|ый))?(?=$|[^\d])/);
+ if(item&&(foot||pair)&&d.foot&&!size){
+  const n=Math.ceil(36+(d.foot-item.base)*2);delete d.size;
+  if(d.foot>=item.base-0.4&&item.sizes.includes(n)){d.size=n;answers.push('По учебной сетке модели «'+d.pair+'» на стопу '+String(d.foot).replace('.',',')+' см ориентиром будет '+n+' размер. Посадку удобнее проверить на примерке.');}
+  else answers.push('По этому замеру у меня нет подходящего размера в учебном наличии.');
+ }
+ if(size)d.size=Number(size[1]);
+ if(item&&d.color&&!item.tones.includes(d.color)){delete d.color;answers.push('В учебном каталоге для этой модели есть цвета: '+item.tones.join(', ').toLowerCase()+'.');}
+ if(item&&d.size&&!item.sizes.includes(d.size)){delete d.size;answers.push('Этого размера в демонстрационном наличии нет. Доступны '+item.sizes.join(', ')+'.');}
+ const method=/достав/.test(l)?'Доставка':/примерк|примерить|самовывоз|забрать/.test(l)?'Примерка':null;
+ if(method&&method!==d.method){d.method=method;delete d.detail;}
+ if(d.method==='Примерка'){const day=l.match(/сегодня|послезавтра|завтра|(?:в |во |на )?(?:суббот[ау]|воскресенье|понедельник|вторник|сред[ау]|четверг|пятниц[ау])|\d{1,2}[./]\d{1,2}(?:[./]\d{4})?/);if(day)d.detail=cap(day[0]);}
+ if(d.method==='Доставка'){const city=t.match(/(?:в город |город |доставк[ауи] в |^в )([А-ЯЁа-яё][А-ЯЁа-яё-]+(?:-на-[А-ЯЁа-яё]+)?)/i);if(city)d.detail=cap(city[1]);else if(need(d)==='detail'&&/^[А-ЯЁа-яё][А-ЯЁа-яё -]{1,35}$/.test(t)&&!method)d.detail=cap(t);}
+ const contact=t.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|@[a-z][\w]{4,31}|\+?\d(?:[\s()-]*\d){9,13}/i);
+ if(contact)d.contact=contact[0];else if(/сюда|в (?:этом|этот) чат/.test(l))d.contact='Исходный чат (демо)';
+ const name=t.match(/(?:[Яя]|[Мм]еня зовут)\s+([А-ЯЁ][а-яё-]{1,30})/);if(name)d.name=name[1];
+ const note=t.match(/(?:важно|пожелание|учтите)\s*[:,]?\s+([^.!?]+)/i);if(note)d.note=note[1];
+ if(/стоит|цен[ауы]|стоимость|почем/.test(l))answers.push(item?'Цена этой пары в примере '+rub(item.price)+'.':'В учебном каталоге лоферы стоят 7 900 ₽, балетки 6 500 ₽, ботильоны 9 900 ₽.');
+ if(item&&/налич|есть ли|остал/.test(l))answers.push('Размеры в демо для модели «'+d.pair+'»: '+item.sizes.join(', ')+'.');
+ if(/сколько.*достав|срок.*достав/.test(l))answers.push('Условия доставки уточняются по городу получения.');
+ if(!answers.length&&old===JSON.stringify(d)&&t.includes('?')){answers.push(freeAnswer||'Сохраню ваш вопрос для уточнения.');if(!freeAnswer&&!(d.note||'').includes(t))d.note=[d.note,t].filter(Boolean).join('; ');}
+ if(prev==='saved'&&old===JSON.stringify(d))return answers.join('\n')||'Заявка сохранена. Можно изменить размер или способ получения.';
+ const k=need(d);state.stage=k?'open':'review';
+ if(k)answers.push(k==='detail'?(d.method==='Доставка'?'В какой город нужна доставка?':'В какой день вам удобно прийти на примерку?'):ask[k]);
+ else answers.push('Проверьте заявку. '+d.pair+', цвет '+d.color.toLowerCase()+', размер '+d.size+', цена '+rub(total(d))+'. '+d.method+' · '+d.detail+'. Контакт: '+[d.name,d.contact].filter(Boolean).join(', ')+'.'+(d.note?' Пожелания: '+d.note+'.':'')+' Всё верно?');
+ return answers.join('\n\n');
+}
+function node(tag,text,parent,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;}
+function button(parent,text,fn){const b=node('button',text,parent);b.type='button';b.onclick=fn;}
+function tableRow(table,values,header=false){const r=document.createElement('tr');for(const v of values)node(header?'th':'td',v??'—',r);table.append(r);}
+function render(){
+ const area=$('log');area.replaceChildren();
+ for(const [client,t] of log){const b=node('div','',area,client?'bubble mine':'bubble');node('small',client?'Клиент':'Помощник',b);node('span',t,b);}
+ area.scrollTop=area.scrollHeight;
+ const chips=$('chips');chips.replaceChildren();
+ if(!busy){
+  if(state.stage==='review')button(chips,'Всё верно',()=>send('Да, всё верно'));
+  else if(state.stage==='open')for(const t of choices(need(state.d),state.d))button(chips,t,()=>send(t));
+  else if(state.stage==='saved')button(chips,'Изменить размер',()=>send('Поправьте размер на 39'));
+ }
+ $('msg').disabled=busy||state.stage==='cancelled';$('send').disabled=$('msg').disabled;
+ $('newChat').disabled=busy;$('play').disabled=busy;
+ const card=$('card');card.replaceChildren();node('strong',{open:'Черновик',review:'На подтверждении',saved:'В таблице',cancelled:'Отменена'}[state.stage],card);
+ for(const [k,label] of Object.entries(labels))if(state.d[k])node('div',label+' · '+state.d[k],card);
+ if(total(state.d))node('div','Цена пары · '+rub(total(state.d)),card);
+ const rows=records(),table=$('table');table.replaceChildren();$('count').textContent=' ('+rows.length+')';$('xls').disabled=!rows.length;$('empty').hidden=!!rows.length;table.hidden=!rows.length;
+ if(rows.length){
+  tableRow(table,['Покупательница','Пара','Размер','Получение','Цена','Следующий шаг'],true);
+  for(const r of rows){const d=r.d;tableRow(table,[[d.name,d.contact].filter(Boolean).join(' · '),d.pair+', '+d.color,d.size,d.method+' · '+d.detail,rub(r.sum),action(d)]);}
+ }
+}
+function view(owner){$('client').hidden=owner;$('owner').hidden=!owner;$('tabChat').setAttribute('aria-pressed',String(!owner));$('tabOwner').setAttribute('aria-pressed',String(owner));render();}
+function reset(id){
+ state={id:id||(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)),d:{},stage:'open'};
+ log=[[false,'Здравствуйте! Я виртуальный помощник EDART. Какая пара вам понравилась? Могу подсказать по размеру, цене и примерке.']];$('msg').value='';view(false);
+}
+function canReplace(){
+ if(!['open','review'].includes(state.stage)||log.length===1||Date.now()<replaceUntil){replaceUntil=0;return true;}
+ replaceUntil=Date.now()+6500;$('status').textContent='Текущий черновик будет заменён. Для подтверждения нажмите кнопку ещё раз.';return false;
+}
+function line(t,answer=''){log.push([true,t]);log.push([false,handle(t,answer)]);render();}
+async function send(raw){
+ const t=raw.trim().slice(0,700);if(!t||busy||state.stage==='cancelled')return;
+ $('msg').value='';busy=true;render();let answer='';
+ if(model&&/\?|^(как|можно|что|сколько)/i.test(t)){
+  try{answer=String(await model.prompt('Данные заявки: '+JSON.stringify(state.d)+'\nВопрос клиента: '+t,{signal:AbortSignal.timeout(20000)})).slice(0,420);}
+  catch{model=null;$('status').textContent='Модель не ответила. Сценарный показ продолжается.';}
+ }
+ busy=false;line(t,answer);
+}
+function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);}
+$('copyApp').onclick=()=>download(new Blob([original],{type:'text/html;charset=utf-8'}),'EDART-Intake.html');
+$('tabChat').onclick=()=>view(false);$('tabOwner').onclick=()=>view(true);
+$('newChat').onclick=()=>{if(canReplace())reset();};
+$('form').onsubmit=e=>{e.preventDefault();send($('msg').value);};
+$('play').onclick=async()=>{
+ if(!canReplace())return;reset('example-loafers');busy=true;render();
+ try{for(const t of sample){await delay(1000);line(t);}await delay(700);view(true);}
+ finally{busy=false;render();}
+};
+$('model').onclick=async()=>{
+ if(loading)return;loading=true;
+ try{
+  if(model){model.destroy?.();model=null;$('status').textContent='Сценарный режим включён.';return;}
+  const LM=globalThis.LanguageModel,opt={expectedInputs:[{type:'text',languages:['ru']}],expectedOutputs:[{type:'text',languages:['ru']}]};
+  if(!LM||await LM.availability(opt)==='unavailable')throw Error();
+  $('status').textContent='Подготовка модели на устройстве…';
+  model=await LM.create({...opt,initialPrompts:[{role:'system',content:'Ты помощник демонстрационного магазина женской обуви EDART. Отвечай кратко по-русски. Лоферы стоят 7900 рублей, балетки 6500, ботильоны 9900. Это учебный каталог. Не обещай бронь, условия возврата, особые свойства, реальные остатки или сроки доставки. Если данных нет, скажи это.'}]});
+  $('status').textContent='Локальная языковая модель включена.';
+ }catch{$('status').textContent='В этом браузере локальная модель для русского языка недоступна. Сценарный показ работает.';}finally{loading=false;}
+};
+function xlsx(data){
+ const encode=s=>new TextEncoder().encode(s);
+ const esc=t=>String(t??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const links=items=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+items.map(([id,t,path])=>'<Relationship Id="'+id+'" Type="'+rel+'/'+t+'" Target="'+path+'"/>').join('')+'</Relationships>';
+ const dataRows=[['Принята','Имя','Контакт','Модель','Цвет','Размер EU','Длина стопы, см','Получение','День или город','Цена пары, ₽','Пожелания','Следующий шаг'],...data.map(r=>[r.date,r.d.name,r.d.contact,r.d.pair,r.d.color,r.d.size,r.d.foot,r.d.method,r.d.detail,r.sum,r.d.note,action(r.d)])];
+ const ref='A1:L'+dataRows.length;
+ const rows=dataRows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{const pos=String.fromCharCode(65+j)+(i+1);return typeof v==='number'?'<c r="'+pos+'"><v>'+v+'</v></c>':'<c r="'+pos+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';}).join('')+'</row>').join('');
+ const contents={
+  '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+  '_rels/.rels':links([['rId1','officeDocument','xl/workbook.xml']]),
+  'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="Заявки" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels':links([['rId1','worksheet','worksheets/sheet1.xml']]),
+  'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><dimension ref="'+ref+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+[23,18,32,20,20,14,21,22,23,20,42,42].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows+'</sheetData><autoFilter ref="'+ref+'"/></worksheet>'
+ };
+ const out=[],directory=[];
+ function num(arr,n,bytes){for(let i=0;i<bytes;i++)arr.push((n>>>(8*i))&255);}
+ function crc(raw){let n=-1;for(const b of raw){n^=b;for(let j=0;j<8;j++)n=(n>>>1)^((n&1)?0xedb88320:0);}return(n^-1)>>>0;}
+ for(const [path,xml] of Object.entries(contents)){
+  const name=encode(path),raw=encode(xml),offset=out.length,hash=crc(raw);
+  num(out,0x04034b50,4);[20,0,0,0,33].forEach(n=>num(out,n,2));[hash,raw.length,raw.length].forEach(n=>num(out,n,4));num(out,name.length,2);num(out,0,2);out.push(...name);for(const b of raw)out.push(b);
+  num(directory,0x02014b50,4);[20,20,0,0,0,33].forEach(n=>num(directory,n,2));[hash,raw.length,raw.length].forEach(n=>num(directory,n,4));[name.length,0,0,0,0].forEach(n=>num(directory,n,2));num(directory,0,4);num(directory,offset,4);directory.push(...name);
+ }
+ const start=out.length,count=Object.keys(contents).length;out.push(...directory);num(out,0x06054b50,4);[0,0,count,count].forEach(n=>num(out,n,2));num(out,directory.length,4);num(out,start,4);num(out,0,2);return Uint8Array.from(out);
+}
+$('xls').onclick=()=>download(new Blob([xlsx(records())],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'EDART-Заявки.xlsx');
+
+function shortShow(){
+ const W=460,H=560,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const palette=[[244,246,238],[255,255,255],[31,71,51],[224,237,212],[33,45,38],[90,105,94],[193,208,186],[204,229,155]];
+ const pages=[
+ ['Пара из ролика',[['Клиент','Увидела чёрные лоферы. У меня стопа 24,5 см. Какой размер выбрать?'],['Помощник','По сетке этой модели ориентиром будет размер 38.']]],
+ ['Вопрос о цене',[['Клиент','Сколько стоит эта пара?'],['Помощник','В демонстрационном каталоге лоферы стоят 7 900 ₽. Вам удобнее примерка или доставка?']]],
+ ['Заявка на примерку',[['Клиент','Хочу примерить в субботу. Я Анна, напишите сюда.'],['Помощник','Записать чёрные лоферы, размер 38, на примерку в субботу?'],['Клиент','Да, всё верно!']]],
+ ['Таблица владельца',[['Анна · исходный чат','Лоферы · чёрный цвет\nРазмер 38 · стопа 24,5 см\nЦена пары · 7 900 ₽'],['Следующий шаг','Подтвердить время примерки в субботу.']]]
+ ];
+ const out=[],put=(...v)=>out.push(...v),word=n=>put(n&255,n>>8),str=t=>{for(const c of t)put(c.charCodeAt(0));};
+ const color=i=>'rgb('+palette[i].join(',')+')';
+ const rect=(x,y,w,h,i)=>{ctx.fillStyle=color(i);ctx.fillRect(x,y,w,h);};
+ const txt=(s,x,y,size,i,bold=false)=>{ctx.fillStyle=color(i);ctx.font=(bold?'bold ':'')+size+'px Arial,sans-serif';ctx.fillText(s,x,y);};
+ str('GIF89a');word(W);word(H);put(0xf2,0,0);palette.forEach(p=>put(...p));put(0x21,0xff,11);str('NETSCAPE2.0');put(3,1,0,0,0);
+ const cache=new Map();
+ for(const [title,cards] of pages){
+  rect(0,0,W,H,0);rect(0,0,W,60,2);txt('EDART',20,37,21,1,true);txt('ДЕМО',365,36,15,7);txt(title,20,108,27,2,true);
+  let y=133;
+  for(const [who,body] of cards){
+   ctx.font='18px Arial,sans-serif';const lines=[];
+   for(const p of body.split('\n')){let line='';for(const w of p.split(' ')){const s=line?line+' '+w:w;if(line&&ctx.measureText(s).width>365){lines.push(line);line=w;}else line=s;}lines.push(line);}
+   const dark=who==='Клиент',h=44+25*lines.length;
+   rect(18,y,W-36,h,dark?2:3);txt(who,34,y+24,14,dark?7:5,true);lines.forEach((s,i)=>txt(s,34,y+50+25*i,18,dark?1:4));y+=h+13;
+  }
+  txt('Учебный пример. Цены и контакт условные.',18,H-14,13,5);
+  const pixels=ctx.getImageData(0,0,W,H).data,packed=[];let acc=0,bits=0,run=0;
+  function code(n){acc|=n<<bits;bits+=4;if(bits>=8){packed.push(acc&255);acc>>=8;bits-=8;}}
+  for(let i=0;i<pixels.length;i+=4){
+   if(!run)code(8);const r=pixels[i],g=pixels[i+1],b=pixels[i+2],k=(r>>3)*1024+(g>>3)*32+(b>>3);
+   let c=cache.get(k);if(c===undefined){let best=Infinity;palette.forEach((p,j)=>{const v=(r-p[0])**2+(g-p[1])**2+(b-p[2])**2;if(v<best){best=v;c=j;}});cache.set(k,c);}
+   code(c);run=(run+1)%5;
+  }
+  code(9);if(bits)packed.push(acc&255);
+  put(0x21,0xf9,4,4);word(480);put(0,0,0x2c);word(0);word(0);word(W);word(H);put(0,3);
+  for(let j=0;j<packed.length;j+=255){const chunk=packed.slice(j,j+255);put(chunk.length,...chunk);}put(0);
+ }
+ put(0x3b);return Uint8Array.from(out);
+}
+$('gif').onclick=()=>download(new Blob([shortShow()],{type:'image/gif'}),'EDART-пример-заявки.gif');
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix))render();});
+reset();
+})();
+</script>
+</body>
+</html>
