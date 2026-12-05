@@ -1,0 +1,269 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DARSIM · Подбор стеллажа</title><style id="theme">
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5ee;color:#203329;font:15px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:990px;margin:auto;padding:20px}
+header,.bar,nav,form,.chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #d5ddcf;padding:0 0 13px;color:#355640}
+header b{letter-spacing:.14em}header span,footer,summary{font-size:13px}
+h1{font:normal clamp(36px,5vw,56px)/1.06 Georgia,serif;letter-spacing:-.045em;margin:20px 0 8px;color:#21432e}
+h2{font-size:18px;margin:0}p{margin:8px 0 14px;color:#506354}
+nav{margin:15px 0 10px}
+button,input{font:inherit}
+button{border:1px solid #c8d3c4;border-radius:9px;background:white;color:#233c2c;padding:8px 13px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #779c66;outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+.green,button[aria-pressed=true]{background:#214b35;color:white;border-color:#214b35}
+#client{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(190px,.84fr);gap:12px}
+article,aside,#owner{background:#fff;border:1px solid #d7dfd2;border-radius:16px;padding:14px;min-width:0}
+#log{height:266px;overflow:auto;display:flex;flex-direction:column;gap:9px;background:#fafcf7;border-radius:10px;padding:10px}
+.bubble{align-self:flex-start;max-width:89%;background:#e9efe2;border-radius:12px;padding:9px 13px;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.mine{align-self:flex-end;background:#245039;color:white}
+.bubble small{display:block;margin-bottom:2px;font-weight:650}
+.chips{margin:9px 0}.chips button{font-size:12px;padding:5px 10px}
+form{flex-wrap:nowrap}input{flex:1;min-width:0;border:1px solid #cad4c5;border-radius:8px;padding:9px}
+#card{margin:12px 0;font-size:14px}#card strong{display:block;color:#3d6845;margin-bottom:5px}
+#card div{padding:6px 0;border-bottom:1px solid #e2e7de;overflow-wrap:anywhere}
+#owner .bar{justify-content:space-between}.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #dbe2d7}
+th{background:#edf2e8}details,footer{margin-top:14px;color:#536556}
+[hidden],#client[hidden]{display:none!important}
+@media(max-width:620px){main{padding:12px}#client{grid-template-columns:1fr}#log{height:245px}input{font-size:16px}.bar button{font-size:13px}}
+</style><body><main id="app">
+<header><b>DARSIM</b><span>Учебный магазин стеллажей</span></header>
+<h1>Подбор стеллажа</h1>
+<p>Напишите как клиент или посмотрите одну переписку целиком.</p>
+<div class="bar">
+<button id="play" class="green">▶ Показать пример</button>
+<button id="copyApp">Скачать демо</button>
+<button id="gif">Скачать короткий показ (.gif)</button>
+</div>
+<nav><button id="tabChat" aria-pressed="true">Переписка</button><button id="tabOwner">Демо CRM-таблицы<span id="count"></span></button></nav>
+<section id="client">
+<article>
+<div id="log" role="log" aria-live="polite"></div>
+<div id="chips" class="chips"></div>
+<form id="form"><input id="msg" aria-label="Сообщение клиента" placeholder="Напишите как клиент…" maxlength="700" autocomplete="off"><button id="send" class="green">Отправить</button></form>
+</article>
+<aside><h2>Карточка заказа</h2><div id="card"></div><button id="newChat">Новый диалог</button></aside>
+</section>
+<section id="owner" hidden="">
+<div class="bar"><h2>Готовые заявки</h2><button id="xls" class="green">Скачать Excel</button></div>
+<p id="empty">Здесь появится заявка, когда клиент подтвердит детали.</p>
+<div class="scroll"><table id="table"></table></div>
+</section>
+<details><summary>Режим ответа</summary><p>Сценарный показ работает сразу. Если в браузере доступна локальная языковая модель для русского языка, её можно подключить для дополнительных вопросов. При первом включении может понадобиться загрузка.</p><button id="model">Переключить языковую модель</button></details>
+<footer id="status" role="status">Цены и контакты в примере условные. Заявки хранятся в этом браузере.</footer>
+</main><script id="code">
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const original='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DARSIM · Подбор стеллажа</title><style id="theme">'+$('theme').textContent+'</style><body>'+$('app').outerHTML+'<script id="code">'+$('code').textContent+'<\/script></body></html>';
+const labels={width:'Ширина ниши, см',sku:'Стеллаж',qty:'Количество, шт.',delivery:'Получение',contact:'Контакт',note:'Вопрос продавцу'};
+const catalog=[{sku:'С-80',width:80,price:6900},{sku:'С-60',width:60,price:5900}];
+const required=['width','sku','qty','delivery','contact'];
+const ask={width:'Какая ширина ниши в сантиметрах?',sku:'Уточните модель из прайса.',qty:'Сколько стеллажей вам нужно?',delivery:'Как удобнее получить заказ — самовывоз или доставка по Казани за 600 ₽?',contact:'Куда отправить подтверждение? В демо можно указать buyer@example.com.'};
+const options={width:['Ниша 85 см','Ниша 65 см'],qty:['1 шт.','2 шт.'],delivery:['Самовывоз','Доставка по Казани'],contact:['buyer@example.com']};
+const sample=['Ниша 85 см. Какой стеллаж поместится?','1 шт. Сколько с доставкой по Казани?','buyer@example.com','Да, всё верно'];
+const rub=n=>Number(n).toLocaleString('ru-RU')+' ₽';
+const item=d=>catalog.find(p=>p.sku===d.sku);
+const freight=d=>d.delivery==='Доставка по Казани'?600:0;
+const total=d=>item(d)&&d.qty&&d.delivery?item(d).price*d.qty+freight(d):0;
+const need=d=>required.find(k=>!d[k]);
+const normal=s=>s.trim().toLowerCase().replace(/ё/g,'е');
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const prefix='darsim.shelves.v1.';
+const local=(()=>{try{return window.localStorage}catch{return null}})();
+const memory=new Map();
+let state,log,busy=false,model=null,loading=false,replaceUntil=0;
+
+function records(){
+ const map=new Map();
+ try{if(local)for(let i=0;i<local.length;i++){
+  const k=local.key(i);if(!k||!k.startsWith(prefix))continue;
+  const r=JSON.parse(local.getItem(k));if(r&&r.id)map.set(r.id,r);
+ }}catch{}
+ for(const [k,r] of memory){if(r)map.set(k,r);else map.delete(k);}
+ return [...map.values()].sort((a,b)=>b.time-a.time);
+}
+function persist(keep){
+ const old=records().find(r=>r.id===state.id),time=old?old.time:Date.now();
+ const r={id:state.id,time,date:new Date(time).toLocaleString('ru-RU'),d:{...state.d},sum:total(state.d)};
+ try{
+  if(!local)throw Error();
+  if(keep)local.setItem(prefix+state.id,JSON.stringify(r));else local.removeItem(prefix+state.id);
+  memory.delete(state.id);
+ }catch{
+  memory.set(state.id,keep?r:null);
+  $('status').textContent='Сохраните Excel перед закрытием страницы. Таблица доступна до конца сеанса.';
+ }
+}
+function handle(raw,freeAnswer=''){
+ const d=state.d,l=normal(raw),reply=[];
+ if(state.stage==='cancelled')return 'Заявка отменена. Для нового заказа откройте новый диалог.';
+ if(/отмен.*(?:заявку|заказ)/.test(l)){state.stage='cancelled';persist(false);return 'Заказ отменён.';}
+ if(state.stage==='review'&&/^(да|верно|все верно|подтверждаю)(?:$|[ ,.!])/.test(l)){
+  state.stage='saved';persist(true);return 'Заявка сохранена. Откройте демо CRM-таблицы, чтобы увидеть состав заказа, сумму и контакт.';
+ }
+ const width=l.match(/(\d{1,3}(?:[.,]\d+)?)\s*(?:см|сантиметр)/)||(!d.width&&l.match(/^(\d{1,3})$/));
+ const qty=l.match(/(\d+)\s*(?:шт|штук)/)|| (need(d)==='qty'&&l.match(/^(\d+)$/));
+ const contact=raw.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|@[a-z][a-z0-9_]{4,31}|\+?\d(?:[ ()-]*\d){9,13}/i);
+ const requested=l.match(/[сc]-(60|80)/);
+ if(width||requested){
+  if(width)d.width=Number(width[1].replace(',','.'));
+  const model=requested?catalog.find(p=>p.width===Number(requested[1])):catalog.find(p=>p.width<=d.width);
+  if(model&&(!d.width||model.width<=d.width)){
+   d.sku=model.sku;
+   reply.push(model.sku+' стоит '+rub(model.price)+'. Ширина '+model.width+' см, глубина 40 см, высота 180 см. Четыре полки.'+(d.width?' По ширине остаётся '+Number((d.width-model.width).toFixed(2))+' см.':''));
+  }else{delete d.sku;reply.push('Этот вариант не помещается. В прайсе есть модели шириной 60 и 80 см. Уточните ширину ниши или выберите другую модель.');}
+ }
+ if(qty&&Number(qty[1])>0&&Number.isSafeInteger(Number(qty[1])))d.qty=Number(qty[1]);
+ if(/самовывоз/.test(l))d.delivery='Самовывоз';
+ else if(/казан/.test(l))d.delivery='Доставка по Казани';
+ if(contact)d.contact=contact[0];
+ if(total(d)&&(qty||/казан|самовывоз|сколько|стоит/.test(l)))reply.push(d.qty+' шт. × '+rub(item(d).price)+' + '+rub(freight(d))+' за доставку. Итого '+rub(total(d))+'.');
+ if(!reply.length&&/цен|стоит|сколько/.test(l))reply.push('С-60 — 5 900 ₽, С-80 — 6 900 ₽. Самовывоз бесплатный, доставка по Казани — 600 ₽ за заказ.');
+ if(!reply.length&&/\?/.test(raw)){if(freeAnswer)reply.push(freeAnswer);else{d.note=raw;reply.push('Передам вопрос продавцу вместе с заявкой.');}}
+ if(state.stage==='saved')persist(false);
+ const missing=need(d);state.stage=missing?'open':'review';
+ if(missing)reply.push(ask[missing]);
+ else reply.push('Проверьте заказ. '+d.sku+', '+d.qty+' шт. '+d.delivery+'. Итого '+rub(total(d))+'. Контакт — '+d.contact+'. Всё верно?');
+ return reply.join('\n\n');
+}
+function node(tag,text,parent,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;}
+function button(parent,text,fn){const b=node('button',text,parent);b.type='button';b.onclick=fn;}
+function tableRow(table,values,header=false){const r=document.createElement('tr');for(const v of values)node(header?'th':'td',v??'—',r);table.append(r);}
+function render(){
+ const area=$('log');area.replaceChildren();
+ for(const [client,t] of log){const b=node('div','',area,client?'bubble mine':'bubble');node('small',client?'Клиент':'Консультант',b);node('span',t,b);}
+ area.scrollTop=area.scrollHeight;
+ const chips=$('chips');chips.replaceChildren();
+ if(!busy){
+  if(state.stage==='open'&&need(state.d)==='sku')for(const p of catalog)button(chips,p.sku,()=>send(p.sku));
+  if(state.stage==='review')button(chips,'Всё верно',()=>send('Да, всё верно'));
+  else if(state.stage==='open')for(const t of options[need(state.d)]||[])button(chips,t,()=>send(t));
+  else if(state.stage==='saved')button(chips,'Изменить на 2 шт.',()=>send('2 шт.'));
+ }
+ $('msg').disabled=busy||state.stage==='cancelled';$('send').disabled=$('msg').disabled;
+ $('newChat').disabled=busy;$('play').disabled=busy;
+ const card=$('card');card.replaceChildren();node('strong',{open:'Черновик',review:'На подтверждении',saved:'В таблице',cancelled:'Отменена'}[state.stage],card);
+ for(const [k,label] of Object.entries(labels))if(state.d[k])node('div',label+' · '+state.d[k],card);
+ if(total(state.d))node('div','К оплате · '+rub(total(state.d)),card);
+ const rows=records(),table=$('table');table.replaceChildren();$('count').textContent=' ('+rows.length+')';$('xls').disabled=!rows.length;$('empty').hidden=!!rows.length;table.hidden=!rows.length;
+ if(rows.length){
+  tableRow(table,['Контакт','Модель','Штук','Получение','Итого','Вопрос'],true);
+  for(const r of rows){const d=r.d;tableRow(table,[d.contact,d.sku,d.qty,d.delivery,rub(r.sum),d.note||'—']);}
+
+ }
+}
+function view(owner){$('client').hidden=owner;$('owner').hidden=!owner;$('tabChat').setAttribute('aria-pressed',String(!owner));$('tabOwner').setAttribute('aria-pressed',String(owner));render();}
+function reset(id){
+ state={id:id||(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)),d:{},stage:'open'};
+ log=[[false,'Подберу стеллаж по ширине ниши и посчитаю стоимость заказа. Сколько сантиметров у вас между стенами?']];$('msg').value='';view(false);
+}
+function canReplace(){
+ if(!['open','review'].includes(state.stage)||log.length===1||Date.now()<replaceUntil){replaceUntil=0;return true;}
+ replaceUntil=Date.now()+6500;$('status').textContent='Текущий черновик будет заменён. Для подтверждения нажмите кнопку ещё раз.';return false;
+}
+function line(t,answer=''){log.push([true,t]);log.push([false,handle(t,answer)]);render();}
+async function send(raw){
+ const t=raw.trim().slice(0,700);if(!t||busy||state.stage==='cancelled')return;
+ $('msg').value='';busy=true;render();let answer='';
+ if(model&&/\?|^(как|можно|что|сколько)/i.test(t)){
+  try{answer=String(await model.prompt('Данные заявки: '+JSON.stringify(state.d)+'\nВопрос клиента: '+t,{signal:AbortSignal.timeout(20000)})).slice(0,420);}
+  catch{model=null;$('status').textContent='Модель не ответила. Сценарный показ продолжается.';}
+ }
+ busy=false;line(t,answer);
+}
+function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);}
+$('copyApp').onclick=()=>download(new Blob([original],{type:'text/html;charset=utf-8'}),'DARSIM-Intake.html');
+$('tabChat').onclick=()=>view(false);$('tabOwner').onclick=()=>view(true);
+$('newChat').onclick=()=>{if(canReplace())reset();};
+$('form').onsubmit=e=>{e.preventDefault();send($('msg').value);};
+$('play').onclick=async()=>{
+ if(!canReplace())return;reset('example-shelves');busy=true;render();
+ try{for(const t of sample){await delay(1000);line(t);}await delay(700);view(true);}
+ finally{busy=false;render();}
+};
+$('model').onclick=async()=>{
+ if(loading)return;loading=true;
+ try{
+  if(model){model.destroy?.();model=null;$('status').textContent='Сценарный режим включён.';return;}
+  const LM=globalThis.LanguageModel,opt={expectedInputs:[{type:'text',languages:['ru']}],expectedOutputs:[{type:'text',languages:['ru']}]};
+  if(!LM||await LM.availability(opt)==='unavailable')throw Error();
+  $('status').textContent='Подготовка модели на устройстве…';
+  model=await LM.create({...opt,initialPrompts:[{role:'system',content:'Ты консультант учебного магазина стеллажей. С-60 шириной 60 см стоит 5900 рублей. С-80 шириной 80 см стоит 6900 рублей. Обе модели высотой 180 см, глубиной 40 см, с четырьмя полками. Самовывоз бесплатный, доставка по Казани стоит 600 рублей за заказ. По остальным вопросам предложи уточнить у продавца. Отвечай кратко по-русски.'}]});
+  $('status').textContent='Локальная языковая модель включена.';
+ }catch{$('status').textContent='В этом браузере локальная модель для русского языка недоступна. Сценарный показ работает.';}finally{loading=false;}
+};
+function xlsx(data){
+ const encode=s=>new TextEncoder().encode(s);
+ const esc=t=>String(t??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const links=items=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+items.map(([id,t,path])=>'<Relationship Id="'+id+'" Type="'+rel+'/'+t+'" Target="'+path+'"/>').join('')+'</Relationships>';
+ const dataRows=[['Принята','Контакт','Модель','Ширина ниши, см','Количество','Получение','Доставка, ₽','Итого, ₽','Вопрос'],...data.map(r=>[r.date,r.d.contact,r.d.sku,r.d.width,r.d.qty,r.d.delivery,freight(r.d),r.sum,r.d.note])];
+ const ref='A1:I'+dataRows.length;
+ const rows=dataRows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{const pos=String.fromCharCode(65+j)+(i+1);return typeof v==='number'?'<c r="'+pos+'"><v>'+v+'</v></c>':'<c r="'+pos+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';}).join('')+'</row>').join('');
+ const contents={
+  '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+  '_rels/.rels':links([['rId1','officeDocument','xl/workbook.xml']]),
+  'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="Заявки" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels':links([['rId1','worksheet','worksheets/sheet1.xml']]),
+  'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><dimension ref="'+ref+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+[23,18,30,20,22,28,16,24,21,52,44].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows+'</sheetData><autoFilter ref="'+ref+'"/></worksheet>'
+ };
+ const out=[],directory=[];
+ function num(arr,n,bytes){for(let i=0;i<bytes;i++)arr.push((n>>>(8*i))&255);}
+ function crc(raw){let n=-1;for(const b of raw){n^=b;for(let j=0;j<8;j++)n=(n>>>1)^((n&1)?0xedb88320:0);}return(n^-1)>>>0;}
+ for(const [path,xml] of Object.entries(contents)){
+  const name=encode(path),raw=encode(xml),offset=out.length,hash=crc(raw);
+  num(out,0x04034b50,4);[20,0,0,0,33].forEach(n=>num(out,n,2));[hash,raw.length,raw.length].forEach(n=>num(out,n,4));num(out,name.length,2);num(out,0,2);out.push(...name);for(const b of raw)out.push(b);
+  num(directory,0x02014b50,4);[20,20,0,0,0,33].forEach(n=>num(directory,n,2));[hash,raw.length,raw.length].forEach(n=>num(directory,n,4));[name.length,0,0,0,0].forEach(n=>num(directory,n,2));num(directory,0,4);num(directory,offset,4);directory.push(...name);
+ }
+ const start=out.length,count=Object.keys(contents).length;out.push(...directory);num(out,0x06054b50,4);[0,0,count,count].forEach(n=>num(out,n,2));num(out,directory.length,4);num(out,start,4);num(out,0,2);return Uint8Array.from(out);
+}
+$('xls').onclick=()=>download(new Blob([xlsx(records())],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'DARSIM-Заявки.xlsx');
+
+function shortShow(){
+ const W=460,H=560,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const palette=[[244,246,238],[255,255,255],[31,71,51],[224,237,212],[33,45,38],[90,105,94],[193,208,186],[204,229,155]];
+ const pages=[
+ ['Подбор по ширине',[['Клиент','Ниша 85 см. Какой стеллаж поместится?'],['Консультант','С-80 стоит 6 900 ₽. Ширина 80 см, останется 5 см. Сколько штук нужно?']]],
+ ['Цена с доставкой',[['Клиент','Один. Сколько с доставкой по Казани?'],['Консультант','6 900 ₽ за стеллаж плюс 600 ₽ за доставку. Итого 7 500 ₽. Куда отправить подтверждение?']]],
+ ['Подтверждение',[['Клиент','buyer@example.com'],['Консультант','С-80, 1 шт., доставка по Казани. Итого 7 500 ₽. Всё верно?'],['Клиент','Да, всё верно.']]],
+ ['Демо CRM-таблицы',[['Состав заказа','С-80 · 1 шт.\nДоставка по Казани · 600 ₽\nИтого · 7 500 ₽\nbuyer@example.com']]]
+ ];
+ const out=[],put=(...v)=>out.push(...v),word=n=>put(n&255,n>>8),str=t=>{for(const c of t)put(c.charCodeAt(0));};
+ const color=i=>'rgb('+palette[i].join(',')+')';
+ const rect=(x,y,w,h,i)=>{ctx.fillStyle=color(i);ctx.fillRect(x,y,w,h);};
+ const txt=(s,x,y,size,i,bold=false)=>{ctx.fillStyle=color(i);ctx.font=(bold?'bold ':'')+size+'px Arial,sans-serif';ctx.fillText(s,x,y);};
+ str('GIF89a');word(W);word(H);put(0xf2,0,0);palette.forEach(p=>put(...p));put(0x21,0xff,11);str('NETSCAPE2.0');put(3,1,0,0,0);
+ const cache=new Map();
+ for(const [title,cards] of pages){
+  rect(0,0,W,H,0);rect(0,0,W,60,2);txt('DARSIM',20,37,21,1,true);txt('ДЕМО',365,36,15,7);txt(title,20,108,27,2,true);
+  let y=133;
+  for(const [who,body] of cards){
+   ctx.font='18px Arial,sans-serif';const lines=[];
+   for(const p of body.split('\n')){let line='';for(const w of p.split(' ')){const s=line?line+' '+w:w;if(line&&ctx.measureText(s).width>365){lines.push(line);line=w;}else line=s;}lines.push(line);}
+   const dark=who==='Клиент',h=44+25*lines.length;
+   rect(18,y,W-36,h,dark?2:3);txt(who,34,y+24,14,dark?7:5,true);lines.forEach((s,i)=>txt(s,34,y+50+25*i,18,dark?1:4));y+=h+13;
+  }
+  txt('Учебный пример. Цены и контакт условные.',18,H-14,13,5);
+  const pixels=ctx.getImageData(0,0,W,H).data,packed=[];let acc=0,bits=0,run=0;
+  function code(n){acc|=n<<bits;bits+=4;if(bits>=8){packed.push(acc&255);acc>>=8;bits-=8;}}
+  for(let i=0;i<pixels.length;i+=4){
+   if(!run)code(8);const r=pixels[i],g=pixels[i+1],b=pixels[i+2],k=(r>>3)*1024+(g>>3)*32+(b>>3);
+   let c=cache.get(k);if(c===undefined){let best=Infinity;palette.forEach((p,j)=>{const v=(r-p[0])**2+(g-p[1])**2+(b-p[2])**2;if(v<best){best=v;c=j;}});cache.set(k,c);}
+   code(c);run=(run+1)%5;
+  }
+  code(9);if(bits)packed.push(acc&255);
+  put(0x21,0xf9,4,4);word(480);put(0,0,0x2c);word(0);word(0);word(W);word(H);put(0,3);
+  for(let j=0;j<packed.length;j+=255){const chunk=packed.slice(j,j+255);put(chunk.length,...chunk);}put(0);
+ }
+ put(0x3b);return Uint8Array.from(out);
+}
+$('gif').onclick=()=>download(new Blob([shortShow()],{type:'image/gif'}),'DARSIM-пример-заявки.gif');
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix))render();});
+reset();
+})();
+</script></body></html>
